@@ -22,7 +22,7 @@ HF_USERNAME = os.environ.get("HF_USERNAME", "gmezan")
 DEFAULT_DATASET = f"{HF_USERNAME}/quechua-spanish-parallel"
 DEFAULT_TRAIN_SPLIT = "train"
 DEFAULT_VALIDATION_SPLIT = "validation"
-DEFAULT_SOURCE_PREFIXES = ["americasnlp"]
+DEFAULT_SOURCE_PREFIXES = ["americasnlp", "pollitoconpapass"]
 DEFAULT_MODEL = "facebook/nllb-200-distilled-600M"
 DEFAULT_OUTPUT_DIR = "./nllb-quz-spa-lora"
 DEFAULT_HUB_REPO_ID = f"{HF_USERNAME}/nllb-quechua-spanish"
@@ -59,8 +59,8 @@ def parse_args():
             "prefixes are used for training/validation -- an explicit "
             "allow-list rather than 'everything with non-blank text_spa', "
             "so a new source never gets pulled into training just by "
-            "having both languages populated. Currently only "
-            "'americasnlp' sources are cleaned (see "
+            "having both languages populated. 'americasnlp' and "
+            "'pollitoconpapass' sources have been cleaned (see "
             "preprocessing/scripts/clean_text.py) and dialect-verified for "
             "this pair."
         ),

@@ -79,7 +79,8 @@ split with `--model` (default `$HF_USERNAME/nllb-quechua-spanish`, pass
 path for a pruned checkpoint), and reports **BLEU** and **chrF++** per
 direction, broken down by the dataset's `source` column (plus an `ALL` row
 per direction) so you can see whether quality differs across the mix of
-underlying corpora (e.g. `americasnlp2024/jw300` vs `americasnlp2024/minedu`)
+underlying corpora (e.g. `americasnlp2024/jw300`'s religious register vs
+`pollitoconpapass/cuzco-quechua-translation-spanish`'s general-domain text)
 rather than one blended number hiding a domain skew.
 
 Both hypothesis and reference are normalized before scoring (`“ ” ‘ ’ — –` →
@@ -111,11 +112,10 @@ one-off numbers. Run `uv run eval_mt.py --help` for the full list of options.
   you're pointing at a different dataset), run
   `preprocessing/scripts/assign_splits.py` first — see its `--help` for the
   80/10/10 stratified-by-source assignment it does.
-- As of now `americasnlp2024/jw300` is ~99% of the dataset, so the `ALL`
-  row is almost entirely JW300's register (religious text); the
-  `americasnlp2024/minedu` and any other smaller `source` breakdown is
-  the more informative signal for general-domain quality, despite its
-  much smaller sample size.
+- `americasnlp2024/jw300` is still ~75% of the dataset by row count, so the
+  `ALL` row skews toward its register (religious text); the
+  `pollitoconpapass/cuzco-quechua-translation-spanish` breakdown is the more
+  informative signal for general-domain quality.
 - NLLB has no real `quz_Latn` (Cusco-Collao) code — an earlier version of
   this doc claimed otherwise, which was wrong (verified:
   `convert_tokens_to_ids("quz_Latn")` returns the tokenizer's UNK token id,

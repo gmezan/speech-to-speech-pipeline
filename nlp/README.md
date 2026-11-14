@@ -51,11 +51,12 @@ uv run translation/train.py
 Pulls `--dataset` (default `$HF_USERNAME/quechua-spanish-parallel`), trains
 on `--train-split` (default `train`) and validates on `--validation-split`
 (default `validation`) — native HF splits, filtered to rows whose `source`
-starts with one of `--source-prefixes` (default `["americasnlp"]`, an
-explicit allow-list — currently only `americasnlp*` sources are cleaned of
-`<unk>`-inducing characters, see `preprocessing/scripts/clean_text.py` —
-rather than "everything with non-blank `text_spa`", so a future source
-doesn't get pulled into training just by having both languages populated),
+starts with one of `--source-prefixes` (default
+`["americasnlp", "pollitoconpapass"]`, an explicit allow-list — those two
+sources are cleaned of `<unk>`-inducing characters, see
+`preprocessing/scripts/clean_text.py` — rather than "everything with
+non-blank `text_spa`", so a future source doesn't get pulled into training
+just by having both languages populated),
 building the bidirectional pair set from `--text-column-quz`/
 `--text-column-spa` (defaults `text_quz`/`text_spa`) for each. These splits
 are fixed at the data level (see `preprocessing/scripts/assign_splits.py`,

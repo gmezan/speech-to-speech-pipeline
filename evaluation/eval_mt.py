@@ -7,6 +7,7 @@ from collections import defaultdict
 import sacrebleu
 from datasets import concatenate_datasets, load_dataset
 from dotenv import load_dotenv
+from huggingface_hub import HfApi
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
 from common import pick_device
@@ -146,6 +147,17 @@ def run(args):
     print(f"   {len(eval_dataset)} eval rows (both directions combined)")
 
     print(f"2. Loading translation model ({args.model}" + (f", revision={args.revision}" if args.revision else "") + ")...")
+    # Tags/branches can move (see nlp/translation/train.py's --tag); resolving and
+    # printing the exact commit actually being loaded removes any ambiguity about
+    # whether this run used the checkpoint you think it did -- a local from_pretrained()
+    # cache hit looks identical whether it's serving the latest commit or a stale one.
+    resolved_commit = None
+    if not os.path.isdir(args.model):
+        try:
+            resolved_commit = HfApi().model_info(args.model, revision=args.revision).sha
+            print(f"   Resolved to commit: {resolved_commit}")
+        except Exception as e:
+            print(f"   (could not resolve exact commit: {e})")
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     model = AutoModelForSeq2SeqLM.from_pretrained(args.model, revision=args.revision).to(device)
     model.eval()
@@ -189,6 +201,7 @@ def run(args):
     results = {
         "model": args.model,
         "revision": args.revision,
+        "resolved_commit": resolved_commit,
         "dataset": args.dataset,
         "split": args.split,
         "sentences_per_second": round(rate, 2) if rate else None,

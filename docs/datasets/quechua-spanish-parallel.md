@@ -37,8 +37,9 @@ dataset.
 | `source` value | rows | has audio | notes |
 |---|---:|---|---|
 | `americasnlp2024/jw300` | 136,589 | none (text-only) | JW300 religious-text parallel sentences, genuine Quechua Collao (`quz`) — from the [AmericasNLP 2024 shared task](https://github.com/AmericasNLP/americasnlp2024), path `ST1_MachineTranslation/data/quechua-spanish/parallel_data/es-quz/jw300.es-quz.{es,quz}`. Ingested via `preprocessing/scripts/bootstrap_jw300_quz.py`. |
+| `pollitoconpapass/cuzco-quechua-translation-spanish` | 45,686 | none (text-only) | General-domain Cusco-region content (local history, culture, folklore, academic/administrative text) — real domain diversity from the JW300-only religious register above. The upstream [HF dataset](https://huggingface.co/datasets/pollitoconpapass/cuzco-quechua-translation-spanish) (134,849 rows) recycles a meaningful chunk of JW300 text; ingested via `preprocessing/scripts/merge_pollitoconpapass.py`, which filters out JW-marked rows and dedupes the rest against the existing corpus — only genuinely new rows are included. |
 
-Total: 136,589 rows as of this writing. No audio yet for any row — `audio_quz`/`audio_spa`
+Total: 182,275 rows as of this writing. No audio yet for any row — `audio_quz`/`audio_spa`
 are blank until real `quz` ASR/TTS recordings are collected.
 
 Note: AmericasNLP2024 only has a `quz` JW300 file — there's no `quz`
@@ -59,18 +60,19 @@ Every row's provenance is in `source`, so slice by it directly:
 
 ```python
 jw300_only = ds.filter(lambda r: r["source"] == "americasnlp2024/jw300")
+cusco_general = ds.filter(lambda r: r["source"] == "pollitoconpapass/cuzco-quechua-translation-spanish")
 ```
 
 ## Picking the right rows per use case
 
-- **Text-only MT training** (`text_quz` ↔ `text_spa`): use all rows — the
-  only source today (`americasnlp2024/jw300`) is text-only and fully
-  populated on both sides.
+- **Text-only MT training** (`text_quz` ↔ `text_spa`): use all rows — both
+  sources are text-only and fully populated on both sides.
 - **ASR / TTS** (needs `audio_quz` or `audio_spa`): no source has audio yet;
   this needs a new `quz` recording/collection source added (see "Adding
   another source later" below) before ASR/TTS can use this dataset.
-- **Domain skew**: all current rows are JW300 (religious/formal register) —
-  worth keeping in mind until a more varied `quz` source is added.
+- **Domain skew**: JW300 (religious/formal register) is still ~75% of the
+  corpus by row count — `pollitoconpapass` adds real domain diversity
+  (general/cultural/historical text) but doesn't fully balance it out.
 
 ## Adding another source later
 
