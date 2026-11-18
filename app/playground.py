@@ -36,20 +36,19 @@ SPA_STT_MODEL_ID = os.environ.get("SPA_STT_MODEL_ID", "openai/whisper-small")
 # checkpoint instead; MT_MODEL_REVISION is ignored for that one (see below).
 BASE_MT_MODEL_ID = "facebook/nllb-200-distilled-600M"
 MT_MODEL_ID = os.environ.get("MT_MODEL_ID", f"{HF_USERNAME}/nllb-quechua-spanish")
-MT_MODEL_REVISION = os.environ.get("MT_MODEL_REVISION", "epoch-3")
+MT_MODEL_REVISION = os.environ.get("MT_MODEL_REVISION", "diversified-epoch-1")  # LoRA fine-tune checkpoint tag (ignored for the base model)
 IS_BASE_MT_MODEL = MT_MODEL_ID == BASE_MT_MODEL_ID
 # -- revision: the base checkpoint has no "epoch-N" tags (those only exist on our own
 #    fine-tuned repo), so don't pass one when pointed at it.
 EFFECTIVE_MT_REVISION = None if IS_BASE_MT_MODEL else MT_MODEL_REVISION
-# -- language code: the fine-tuned model was trained tagging Quechua as "quz_Latn" --
-#    not a real pretrained NLLB language code (it resolves to the tokenizer's UNK token,
-#    id 3; verified via tokenizer.convert_tokens_to_ids), but LoRA fine-tuning adapted
-#    consistently around that signal, so this model expects the same tag at inference.
-#    The untuned base checkpoint has no such learned association -- querying it with
-#    "quz_Latn" would force generation off raw UNK with nothing trained to follow it, so
-#    use its real (if dialectally approximate) code, "quy_Latn", instead.
-QUECHUA_LANG_CODE = "quy_Latn" if IS_BASE_MT_MODEL else "quz_Latn"
-MT_LANG_CODES = {"Spanish": "spa_Latn", "Quechua": QUECHUA_LANG_CODE}
+# -- language code: "quz_Latn" is not a real pretrained NLLB code (resolves to the
+#    tokenizer's UNK token, id 3) -- an earlier training run used it anyway (the
+#    original epoch-1/2/3 tags, since retrained), but every current checkpoint (base
+#    model and every fine-tune from nlp/translation/common.py onward, including
+#    diversified-epoch-*) uses the real code "quy_Latn" (Ayacucho/Chanka Quechua, the
+#    closest pretrained variety) -- so no base-vs-fine-tuned branching is needed here
+#    anymore; both paths use the same code.
+MT_LANG_CODES = {"Spanish": "spa_Latn", "Quechua": "quy_Latn"}
 
 
 def pick_device():

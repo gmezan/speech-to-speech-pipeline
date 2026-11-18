@@ -134,18 +134,17 @@ uv run eval_golden.py --model gmezan/nllb-quechua-spanish --revision epoch-3
 
 Same BLEU/chrF++ scoring as `eval_mt.py`, but against
 [`LosQuechuas/quechua-spanish-parallel-golden`](https://huggingface.co/datasets/LosQuechuas/quechua-spanish-parallel-golden)
-— a small (61-row), hand-curated, medical-domain golden set, used purely as
-an **out-of-domain generalization check**, not for training (too few rows
-to fine-tune on safely). All training/eval data so far
-(`americasnlp2024/jw300`) is religious-register text, so a steep quality
-drop here relative to the main `test`-split scores is expected, not a bug
-— this just measures how steep.
+— a small (199-row), hand-curated, medical-domain golden set with real audio,
+used purely as an **out-of-domain generalization check**, not for training
+(too few rows to fine-tune on safely). Most training data is JW300
+religious-register text, so a quality drop here relative to the main
+`test`-split scores is expected, not a bug — this just measures how steep.
 
-Note: this external dataset predates the project's `quy`→`quz` rename and
-still uses the old `text_quy` column name — the *content* is genuine
-Collao Quechua, just under the old header (`eval_golden.py` hardcodes this
-override, nothing to configure). It also has no native splits (one `train`
-split, no `test`) and no `source` column, both handled automatically.
+Rebuilt via `preprocessing/scripts/rebuild_golden_dataset.py` to this
+project's standard schema (`text_quz`/`audio_quz`/`text_spa`/`audio_spa`/
+`source`) with native `train`/`validation`/`test` splits (curator-assigned,
+not hash-derived) — `--split` defaults to `test`, same convention as
+`eval_mt.py`.
 
 ## `compare_models_golden.py` — compare several models on the golden set in one pass
 

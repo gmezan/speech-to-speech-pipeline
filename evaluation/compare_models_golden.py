@@ -16,11 +16,18 @@ DEFAULT_SUMMARY_PATH = "golden_summary.md"
 # nlp/translation/train.py's --tag, so each session's progress (or regression) on this
 # out-of-domain medical set is visible side by side, not just the in-domain test scores.
 DEFAULT_MODEL_SPECS = [
-    "base=facebook/nllb-200-distilled-600M",
-    f"epoch-1={HF_USERNAME}/nllb-quechua-spanish@epoch-1",
-    f"epoch-2={HF_USERNAME}/nllb-quechua-spanish@epoch-2",
-    f"epoch-3={HF_USERNAME}/nllb-quechua-spanish@epoch-3",
+    "nllb-600m=facebook/nllb-200-distilled-600M",
+    "nllb-1.3b=facebook/nllb-200-distilled-1.3B",
+    f"ft-e1={HF_USERNAME}/nllb-quechua-spanish@epoch-1",
+    f"ft-e2={HF_USERNAME}/nllb-quechua-spanish@epoch-2",
+    f"ft-d1={HF_USERNAME}/nllb-quechua-spanish@diversified-epoch-1",
+    f"ft-d2={HF_USERNAME}/nllb-quechua-spanish@diversified-epoch-2",
 ]
+# "+"-joined split names load pre-concatenated via the datasets library -- this pools
+# the whole 199-row set into one measure by default, since we never train on this
+# dataset (no held-out-split discipline to preserve). Pass --split test (or any other
+# single/combined value) to score a subset instead.
+DEFAULT_SPLIT = "train+validation+test"
 
 
 def parse_model_spec(spec):
@@ -44,6 +51,11 @@ def parse_args():
         nargs="+",
         default=DEFAULT_MODEL_SPECS,
         help="label=repo_id[@revision] entries to compare, e.g. epoch-3=gmezan/nllb-quechua-spanish@epoch-3",
+    )
+    parser.add_argument(
+        "--split",
+        default=DEFAULT_SPLIT,
+        help="Which split(s) to score each model against -- 'train', 'validation', 'test', or any '+'-joined combination (default: all three pooled as one)",
     )
     parser.add_argument("--limit", type=int, default=None, help="Cap eval rows per direction per model, for a quick smoke test")
     parser.add_argument("--results-path", default=DEFAULT_RESULTS_PATH, help="JSONL file every model's run appends its scores to")
@@ -76,10 +88,11 @@ def main():
     all_results = []
     for spec in args.models:
         label, model, revision = parse_model_spec(spec)
-        print(f"\n=== {label} ({model}" + (f", revision={revision}" if revision else "") + ") ===")
+        print(f"\n=== {label} ({model}" + (f", revision={revision}" if revision else "") + f", split={args.split}) ===")
         eval_args = eval_golden.build_args(
             model=model,
             revision=revision,
+            split=args.split,
             limit=args.limit,
             results_path=args.results_path,
         )
@@ -95,7 +108,7 @@ def main():
 
     with open(args.summary_path, "w") as f:
         f.write("# Golden-set (medical domain) model comparison\n\n")
-        f.write(f"Dataset: `{eval_golden.DEFAULT_DATASET}` (split=`{eval_golden.DEFAULT_SPLIT}`)\n\n")
+        f.write(f"Dataset: `{eval_golden.DEFAULT_DATASET}` (split=`{args.split}`)\n\n")
         f.write(table + "\n")
     print(f"\nWrote summary to {args.summary_path}")
 
