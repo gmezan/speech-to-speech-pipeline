@@ -121,10 +121,28 @@ allocator fragmentation than this 10-step test had). No reason to probe
 13-15 — 12 already delivers the two things that matter (speed, gradient
 stability) without gambling near the observed cliff.
 
+**Correction — batch=12 still OOM'd on Kaggle's real 2-GPU box.** The
+Colab test above is single-GPU; Kaggle gives 2 T4s, and `Trainer`
+auto-wraps multiple visible GPUs with legacy `DataParallel`, which makes
+**GPU 0 the gather destination** for every other GPU's forward outputs and
+backward gradients — it structurally uses *more* memory than GPU 1, not
+the same amount (confirmed from the OOM traceback:
+`torch/nn/parallel/_functions.py`'s `reduce_add_coalesced`, and the error
+specifically naming GPU 0). A single-GPU test can't catch this asymmetry
+— there's nothing to gather from with only one GPU. **Fix: force
+single-GPU training** (`CUDA_VISIBLE_DEVICES=0`, set before any `import
+torch`) in `infra/kaggle_train_1.3b_diversified.ipynb`, reusing the
+already-validated-safe single-GPU config exactly rather than guessing an
+untested 2-GPU batch size on real Kaggle quota. Trade-off: no
+`DataParallel` speedup, so expect this run to take longer per epoch than
+the param-count ratio to 600M alone would suggest — losing the second GPU
+on top of the bigger model and smaller batch size.
+
 ## Next steps
 
-- **Fine-tune `distilled-1.3B`** on the diversified dataset at
-  `--per-device-train-batch-size 12` (confirmed to fit, see above) — the
+- **Fine-tune `distilled-1.3B`** on the diversified dataset, single-GPU,
+  at `--per-device-train-batch-size 12` (confirmed to fit on one T4, see
+  above — the first 2-GPU attempt OOM'd, see the correction above) — the
   untrained-1.3B result earlier suggests this combination could beat
   everything tried so far.
 - **No medical-domain training data exists anywhere** (checked HF Hub,
