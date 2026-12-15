@@ -5,9 +5,10 @@ import time
 from collections import defaultdict
 
 import sacrebleu
+import torch
 from datasets import concatenate_datasets, load_dataset
 from dotenv import load_dotenv
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, snapshot_download
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
 from common import pick_device
@@ -20,6 +21,11 @@ DEFAULT_SPLIT = "test"
 DEFAULT_MODEL = f"{HF_USERNAME}/nllb-quechua-spanish"
 DEFAULT_MAX_LENGTH = 128
 DEFAULT_RESULTS_PATH = "mt_results.jsonl"
+
+# --dtype for the transformers backend. "auto" = don't pass one (whatever
+# from_pretrained picks, i.e. the checkpoint's own stored dtype).
+DTYPES = {"auto": None, "float32": torch.float32, "float16": torch.float16, "bfloat16": torch.bfloat16}
+BACKENDS = ("transformers", "ct2")
 
 # Same FLORES-200 codes as translation/common.py. "quz_Latn" is NOT a real
 # pretrained NLLB code (verified: convert_tokens_to_ids("quz_Latn") returns the
@@ -74,11 +80,33 @@ def parse_args():
         default=None,
         help="Specific Hub revision of --model to load (tag/branch/commit sha), e.g. 'epoch-1' -- defaults to the latest commit on main",
     )
+    add_runtime_args(parser)
     parser.add_argument("--max-length", type=int, default=DEFAULT_MAX_LENGTH)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--limit", type=int, default=None, help="Cap eval rows per direction for a quick smoke test")
     parser.add_argument("--results-path", default=DEFAULT_RESULTS_PATH, help="JSONL file to append this run's scores to")
     return parser.parse_args()
+
+
+def add_runtime_args(parser):
+    """--backend/--dtype/--ct2-compute-type -- shared with eval_golden.py's CLI."""
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        default="transformers",
+        help="'transformers' (default) or 'ct2' for a CTranslate2-converted checkpoint (e.g. the *-ct2-int8 tags; needs `pip install ctranslate2`)",
+    )
+    parser.add_argument(
+        "--dtype",
+        choices=list(DTYPES),
+        default="auto",
+        help="transformers backend only: weight/compute dtype to load the model in (default: the checkpoint's own)",
+    )
+    parser.add_argument(
+        "--ct2-compute-type",
+        default="default",
+        help="ct2 backend only: CTranslate2 compute_type (default: what the model was quantized to, e.g. int8 -> int8 on CPU, int8_float16 on CUDA)",
+    )
 
 
 def build_eval_split(args):
@@ -129,6 +157,54 @@ def translate_batch(tokenizer, model, device, texts, src_lang, tgt_lang, max_len
     return tokenizer.batch_decode(generated, skip_special_tokens=True)
 
 
+def load_translator(args, device):
+    """Returns (translate_fn, device_used). translate_fn(texts, src_lang, tgt_lang) ->
+    list[str], greedy decoding either way so the two backends are directly comparable
+    (NLLB's generation_config has no num_beams, so transformers' generate() is greedy;
+    CTranslate2 defaults to beam_size=2, hence the explicit beam_size=1)."""
+    backend = getattr(args, "backend", "transformers")
+
+    if backend == "ct2":
+        import ctranslate2
+
+        path = args.model if os.path.isdir(args.model) else snapshot_download(args.model, revision=args.revision)
+        ct2_device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+        translator = ctranslate2.Translator(path, device=ct2_device, compute_type=getattr(args, "ct2_compute_type", "default"))
+        tokenizer = AutoTokenizer.from_pretrained(path)
+
+        def translate(texts, src_lang, tgt_lang):
+            tokenizer.src_lang = src_lang
+            input_ids = tokenizer(texts, truncation=True, max_length=args.max_length)["input_ids"]
+            sources = [tokenizer.convert_ids_to_tokens(ids) for ids in input_ids]
+            results = translator.translate_batch(
+                sources,
+                target_prefix=[[tgt_lang]] * len(texts),
+                beam_size=1,
+                max_decoding_length=args.max_length,
+            )
+            # hypotheses[0][0] is the forced target-language token; drop it.
+            return [
+                tokenizer.decode(tokenizer.convert_tokens_to_ids(r.hypotheses[0][1:]), skip_special_tokens=True)
+                for r in results
+            ]
+
+        return translate, f"{ct2_device} (ctranslate2, compute_type={translator.compute_type})"
+
+    dtype = DTYPES[getattr(args, "dtype", "auto")]
+    tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
+    load_kwargs = {"revision": args.revision}
+    if dtype is not None:
+        load_kwargs["dtype"] = dtype
+    model = AutoModelForSeq2SeqLM.from_pretrained(args.model, **load_kwargs).to(device)
+    model.eval()
+
+    def translate(texts, src_lang, tgt_lang):
+        with torch.no_grad():
+            return translate_batch(tokenizer, model, device, texts, src_lang, tgt_lang, args.max_length)
+
+    return translate, f"{device} (transformers, dtype={model.dtype})"
+
+
 def run(args):
     """Does the actual load/translate/score/append-results work for a fully-populated
     args namespace (whatever parse_args() would produce) -- factored out of main() so
@@ -158,9 +234,8 @@ def run(args):
             print(f"   Resolved to commit: {resolved_commit}")
         except Exception as e:
             print(f"   (could not resolve exact commit: {e})")
-    tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
-    model = AutoModelForSeq2SeqLM.from_pretrained(args.model, revision=args.revision).to(device)
-    model.eval()
+    translate, runtime = load_translator(args, device)
+    print(f"   Runtime: {runtime}")
 
     print("3. Translating eval set...")
     rows_by_direction = defaultdict(list)
@@ -179,11 +254,7 @@ def run(args):
         direction = f"{src_lang}->{tgt_lang}"
         for i in range(0, len(rows), args.batch_size):
             batch = rows[i : i + args.batch_size]
-            hyps = translate_batch(
-                tokenizer, model, device,
-                [r["src_text"] for r in batch],
-                src_lang, tgt_lang, args.max_length,
-            )
+            hyps = translate([r["src_text"] for r in batch], src_lang, tgt_lang)
             for row, hyp in zip(batch, hyps):
                 source = row.get("source", "unknown")
                 ref = normalize_text(row["tgt_text"])
@@ -202,6 +273,7 @@ def run(args):
         "model": args.model,
         "revision": args.revision,
         "resolved_commit": resolved_commit,
+        "runtime": runtime,
         "dataset": args.dataset,
         "split": args.split,
         "sentences_per_second": round(rate, 2) if rate else None,

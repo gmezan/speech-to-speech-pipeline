@@ -54,6 +54,11 @@ def load_audio(path):
         return {"bytes": f.read(), "path": os.path.basename(path)}
 
 
+def speaker_of(row):
+    value = row.get("speaker")
+    return None if pd.isna(value) else str(value)
+
+
 def main():
     args = parse_args()
 
@@ -77,8 +82,10 @@ def main():
                 "audio_quz": load_audio(os.path.join(args.source_dir, "audio_16k", "quy", row["audio_mod_quy"])),
                 "text_spa": row["texto_es"],
                 "audio_spa": load_audio(os.path.join(args.source_dir, "audio_16k", "spa", row["audio_mod_es"])),
-                "speaker_quz": None,
-                "speaker_spa": None,
+                # The table carries one speaker label per row (a recording block's
+                # bilingual speaker reads both sides), so it fills both columns.
+                "speaker_quz": speaker_of(row),
+                "speaker_spa": speaker_of(row),
                 "source": args.source_value,
             }
             for _, row in rows.iterrows()

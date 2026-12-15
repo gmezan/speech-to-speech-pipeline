@@ -138,6 +138,39 @@ untested 2-GPU batch size on real Kaggle quota. Trade-off: no
 the param-count ratio to 600M alone would suggest — losing the second GPU
 on top of the bigger model and smaller batch size.
 
+## 1.3B golden-set results (284-row set) and compressed `1.3b-diversified-epoch-2`
+
+Source: `infra/kaggle_eval_golden_1.3b.ipynb` (T4), run 2026-12-15, after the
+golden set grew 199 -> 284 rows -- not comparable to the 199-row table above.
+
+| model | spa→quy BLEU / chrF++ | quy→spa BLEU / chrF++ |
+|---|---|---|
+| `nllb-200-distilled-1.3B` (untuned base) | 2.70 / 28.94 | **15.79** / **35.24** |
+| `1.3b-diversified-epoch-1` | 3.66 / 31.06 | 14.95 / 34.35 |
+| **`1.3b-diversified-epoch-2`** | **4.42** / **31.80** | 15.57 / 34.26 |
+| `1.3b-diversified-epoch-3` | 4.33 / 31.77 | 15.57 / 34.22 |
+
+**Chosen: `1.3b-diversified-epoch-2`** -- best spa→quy (+2.9 chrF++ over the
+base), within noise of the base on quy→spa, and epoch 3 adds nothing.
+
+Compressed variants of it, exported by `nlp/translation/export_compressed.py`
+and published as their own tags (each on an `export/<tag>` branch; `main`
+untouched). Scored locally with `compare_models_golden.py` (Mac, 2026-12-15):
+
+| tag | size | spa→quy BLEU / chrF++ | quy→spa BLEU / chrF++ |
+|---|---:|---|---|
+| `1.3b-diversified-epoch-2` (fp32) | 5.48GB | 4.42 / 31.80 | 15.57 / 34.26 |
+| `1.3b-diversified-epoch-2-fp16` | 2.74GB | 4.42 / 31.79 | 15.25 / 34.10 |
+| `1.3b-diversified-epoch-2-ct2-int8` (CTranslate2) | 1.38GB | 4.44 / 31.53 | 15.63 / 34.68 |
+
+All within ±0.4 of fp32 -- noise at 284 rows; no measurable quality loss.
+Speed on 64 sentences, separate processes (M-series Mac): fp32 MPS 7.5
+sent/s, fp16 MPS 11.4 sent/s, int8 CTranslate2 **CPU** 6.8 sent/s -- the
+int8 variant makes CPU-only serving about as fast as fp32 on the Apple GPU.
+(Scoring several 1.3B models in one `compare_models_golden.py` process on a
+19GB Mac swaps heavily and slows everything ~5-30x -- trust the scores from
+such a run, not its speeds.) `app/playground.py` now defaults to the fp16 tag.
+
 ## Next steps
 
 - **Fine-tune `distilled-1.3B`** on the diversified dataset, single-GPU,

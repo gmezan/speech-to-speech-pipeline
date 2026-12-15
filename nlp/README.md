@@ -103,6 +103,19 @@ Translates one sentence with `--model` (default
 base model. `--src`/`--tgt` pick the direction (`quz`/`spa`); both ways
 work out of the same model.
 
+## `translation/export_compressed.py` — smaller inference-only variants
+
+```sh
+uv run --with ctranslate2 translation/export_compressed.py \
+  --model gmezan/nllb-1.3b-quechua-spanish --revision 1.3b-diversified-epoch-2 --push
+```
+
+Exports `--revision` as `fp16` (same transformers checkpoint, half the size) and
+`ct2-int8` (CTranslate2, int8 weights, ~quarter size, fast on CPU), and with
+`--push` publishes each to an `export/<tag>` branch of the same repo, tagged
+`<revision>-fp16` / `<revision>-ct2-int8`. `main` and existing tags are never
+touched. Golden-set scores for these are in `docs/translation-results.md`.
+
 ## Auth: `.env` + `HF_USERNAME`
 
 A `.env` file already exists in this directory (gitignored via the repo's

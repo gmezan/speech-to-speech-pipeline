@@ -24,16 +24,29 @@ DEFAULT_MODEL_SPECS = [
     f"ft-d2={HF_USERNAME}/nllb-quechua-spanish@diversified-epoch-2",
 ]
 # "+"-joined split names load pre-concatenated via the datasets library -- this pools
-# the whole 199-row set into one measure by default, since we never train on this
+# the whole 284-row set into one measure by default, since we never train on this
 # dataset (no held-out-split discipline to preserve). Pass --split test (or any other
 # single/combined value) to score a subset instead.
 DEFAULT_SPLIT = "train+validation+test"
 
 
+# Optional "#<runtime>" suffix on a model spec, e.g. "...@1.3b-diversified-epoch-2-fp16#fp16"
+# or "...@1.3b-diversified-epoch-2-ct2-int8#ct2".
+RUNTIME_SUFFIXES = {
+    "fp32": {"dtype": "float32"},
+    "fp16": {"dtype": "float16"},
+    "bf16": {"dtype": "bfloat16"},
+    "ct2": {"backend": "ct2"},
+}
+
+
 def parse_model_spec(spec):
     label, rest = spec.split("=", 1)
+    rest, _, runtime = rest.partition("#")
+    if runtime and runtime not in RUNTIME_SUFFIXES:
+        raise ValueError(f"Unknown runtime suffix '#{runtime}' in {spec!r} (expected one of {list(RUNTIME_SUFFIXES)})")
     model, _, revision = rest.partition("@")
-    return label, model, (revision or None)
+    return label, model, (revision or None), RUNTIME_SUFFIXES.get(runtime, {})
 
 
 def parse_args():
@@ -50,7 +63,11 @@ def parse_args():
         "--models",
         nargs="+",
         default=DEFAULT_MODEL_SPECS,
-        help="label=repo_id[@revision] entries to compare, e.g. epoch-3=gmezan/nllb-quechua-spanish@epoch-3",
+        help=(
+            "label=repo_id[@revision][#runtime] entries to compare, e.g. "
+            "epoch-3=gmezan/nllb-quechua-spanish@epoch-3; #runtime is one of "
+            f"{', '.join(RUNTIME_SUFFIXES)} (default: transformers, checkpoint dtype)"
+        ),
     )
     parser.add_argument(
         "--split",
@@ -87,7 +104,7 @@ def main():
 
     all_results = []
     for spec in args.models:
-        label, model, revision = parse_model_spec(spec)
+        label, model, revision, runtime = parse_model_spec(spec)
         print(f"\n=== {label} ({model}" + (f", revision={revision}" if revision else "") + f", split={args.split}) ===")
         eval_args = eval_golden.build_args(
             model=model,
@@ -95,6 +112,7 @@ def main():
             split=args.split,
             limit=args.limit,
             results_path=args.results_path,
+            **runtime,
         )
         results = eval_mt.run(eval_args)
         all_results.append((label, results))

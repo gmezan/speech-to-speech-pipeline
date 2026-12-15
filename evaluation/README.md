@@ -126,6 +126,21 @@ one-off numbers. Run `uv run eval_mt.py --help` for the full list of options.
   of any quality gap may be dialectal rather than purely about fine-tuning
   quality.
 
+### Precision / CTranslate2 (`--dtype`, `--backend`)
+
+`eval_mt.py` and `eval_golden.py` accept `--dtype {auto,float32,float16,bfloat16}`
+(transformers backend; `auto` = the checkpoint's own) and `--backend ct2` for a
+CTranslate2-converted checkpoint such as the `*-ct2-int8` tags from
+`nlp/translation/export_compressed.py` (decoding is greedy on both backends, so
+scores are directly comparable). In `compare_models_golden.py --models`, append
+`#fp16`, `#bf16`, `#fp32` or `#ct2` to a spec:
+
+```sh
+uv run compare_models_golden.py --models \
+  "d2=gmezan/nllb-1.3b-quechua-spanish@1.3b-diversified-epoch-2" \
+  "d2-int8=gmezan/nllb-1.3b-quechua-spanish@1.3b-diversified-epoch-2-ct2-int8#ct2"
+```
+
 ## `eval_golden.py` — medical-domain out-of-domain check
 
 ```sh
@@ -134,7 +149,7 @@ uv run eval_golden.py --model gmezan/nllb-quechua-spanish --revision epoch-3
 
 Same BLEU/chrF++ scoring as `eval_mt.py`, but against
 [`LosQuechuas/quechua-spanish-parallel-golden`](https://huggingface.co/datasets/LosQuechuas/quechua-spanish-parallel-golden)
-— a small (199-row), hand-curated, medical-domain golden set with real audio,
+— a small (284-row), hand-curated, mostly medical-domain golden set with real audio,
 used purely as an **out-of-domain generalization check**, not for training
 (too few rows to fine-tune on safely). Most training data is JW300
 religious-register text, so a quality drop here relative to the main

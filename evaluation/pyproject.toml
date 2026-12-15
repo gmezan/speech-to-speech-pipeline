@@ -5,6 +5,7 @@ description = "WER/CER evaluation for stt/ and tts/, BLEU/chrF++ for nlp/ transl
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "ctranslate2>=4.9.3",
     "datasets>=5.0.1",
     "huggingface-hub>=0.26.0",
     "jiwer>=3.0.0",

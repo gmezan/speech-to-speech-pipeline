@@ -35,8 +35,11 @@ SPA_STT_MODEL_ID = os.environ.get("SPA_STT_MODEL_ID", "openai/whisper-small")
 # MT_MODEL_ID=facebook/nllb-200-distilled-600M to compare against the untuned base
 # checkpoint instead; MT_MODEL_REVISION is ignored for that one (see below).
 BASE_MT_MODEL_ID = "facebook/nllb-200-distilled-600M"
-MT_MODEL_ID = os.environ.get("MT_MODEL_ID", f"{HF_USERNAME}/nllb-quechua-spanish")
-MT_MODEL_REVISION = os.environ.get("MT_MODEL_REVISION", "diversified-epoch-1")  # LoRA fine-tune checkpoint tag (ignored for the base model)
+MT_MODEL_ID = os.environ.get("MT_MODEL_ID", f"{HF_USERNAME}/nllb-1.3b-quechua-spanish")
+# The -fp16 tag is the same weights as 1.3b-diversified-epoch-2 stored in float16 (2.7GB
+# download instead of 5.5GB; see nlp/translation/export_compressed.py). Either tag works
+# with MT_DTYPE below -- a float32 checkpoint is just downcast at load time.
+MT_MODEL_REVISION = os.environ.get("MT_MODEL_REVISION", "1.3b-diversified-epoch-2-fp16")  # fine-tune checkpoint tag (ignored for the base model)
 IS_BASE_MT_MODEL = MT_MODEL_ID == BASE_MT_MODEL_ID
 # -- revision: the base checkpoint has no "epoch-N" tags (those only exist on our own
 #    fine-tuned repo), so don't pass one when pointed at it.
@@ -62,6 +65,11 @@ def pick_device():
 DEVICE = pick_device()
 print(f"Using device: {DEVICE}")
 
+# MT model weights/compute dtype: half precision halves its memory (1.3B params: ~5.5GB
+# fp32 -> ~2.7GB) with no measurable golden-set quality loss. float16 on GPU/MPS;
+# bfloat16 on CPU, where float16 matmuls are slow. MT_DTYPE=float32 to opt out.
+MT_DTYPE = getattr(torch, os.environ.get("MT_DTYPE", "bfloat16" if DEVICE == "cpu" else "float16"))
+
 print(f"Loading STT model ({STT_MODEL_ID})...")
 stt_pipeline = pipeline("automatic-speech-recognition", model=STT_MODEL_ID, device=DEVICE)
 
@@ -73,9 +81,9 @@ tts_tokenizer = AutoTokenizer.from_pretrained(TTS_MODEL_ID)
 tts_model = VitsModel.from_pretrained(TTS_MODEL_ID).to(DEVICE)
 tts_model.eval()
 
-print(f"Loading MT model ({MT_MODEL_ID}" + (f", revision={EFFECTIVE_MT_REVISION}" if EFFECTIVE_MT_REVISION else "") + ")...")
+print(f"Loading MT model ({MT_MODEL_ID}" + (f", revision={EFFECTIVE_MT_REVISION}" if EFFECTIVE_MT_REVISION else "") + f", dtype={MT_DTYPE})...")
 mt_tokenizer = AutoTokenizer.from_pretrained(MT_MODEL_ID, revision=EFFECTIVE_MT_REVISION)
-mt_model = AutoModelForSeq2SeqLM.from_pretrained(MT_MODEL_ID, revision=EFFECTIVE_MT_REVISION).to(DEVICE)
+mt_model = AutoModelForSeq2SeqLM.from_pretrained(MT_MODEL_ID, revision=EFFECTIVE_MT_REVISION, dtype=MT_DTYPE).to(DEVICE)
 mt_model.eval()
 
 
