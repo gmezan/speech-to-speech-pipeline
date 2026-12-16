@@ -1,0 +1,40 @@
+<section id="deployment" class="dark has-footer" lang="es">
+<p class="eyebrow">Despliegue</p>
+<h2 class="title">4× más liviano, misma calidad: int8 en CPU</h2>
+<div class="vtable">
+<div class="vrow head"><p>Variante de la época 2</p><p>Tamaño</p><p>chrF++ ES → QU</p><p>chrF++ QU → ES</p><p>Velocidad</p></div>
+<div class="vrow">
+<div><p class="name">Original</p><p class="sub">float32, transformers</p></div>
+<div class="sizebar"><div class="bar" style="width:380px"></div><p class="val">5.48 GB</p></div>
+<p class="val">31.80</p>
+<p class="val">34.26</p>
+<div><p class="val">7.5 frases/s</p><p class="sub">GPU Mac</p></div>
+</div>
+<div class="vrow">
+<div><p class="name">Media precisión</p><p class="sub">float16, transformers</p></div>
+<div class="sizebar"><div class="bar" style="width:190px"></div><p class="val">2.74 GB</p></div>
+<p class="val">31.79</p>
+<p class="val">34.10</p>
+<div><p class="val">11.4 frases/s</p><p class="sub">GPU Mac</p></div>
+</div>
+<div class="vrow pick">
+<div><p class="name">8 bits (por defecto)</p><p class="sub">int8, CTranslate2</p></div>
+<div class="sizebar"><div class="bar on" style="width:96px"></div><p class="val">1.38 GB</p></div>
+<p class="val">31.53</p>
+<p class="val">34.68</p>
+<div><p class="val">6.8 frases/s</p><p class="sub">Solo CPU</p></div>
+</div>
+</div>
+<div class="takeaways">
+<div class="take"><h3>Playground hoy</h3><p>Modelo de 8 bits en CPU, entre 0.5 y 1.2 s por oración</p></div>
+<div class="take"><h3>Siguiente</h3><p>Datos de entrenamiento del dominio clínico; probar el modelo base para quechua → español</p></div>
+</div>
+<div class="footer"><p>Cada variante es un tag propio en gmezan/nllb-1.3b-quechua-spanish</p><p>Velocidad: 64 oraciones, Mac serie M</p></div>
+<aside>Comprimimos el checkpoint elegido de la época 2 de dos formas y volvimos a evaluar ambas en el golden set. Media precisión reduce el tamaño a la mitad, y 8 bits con CTranslate2 lo reduce a un cuarto. Todos los scores quedan a menos de 0.4 del original, lo que es ruido con 284 oraciones: no hay pérdida de calidad medible.
+
+La velocidad se midió con las mismas 64 oraciones, cada variante en su propio proceso. El modelo de 8 bits, solo en CPU, es casi tan rápido como el original en la GPU del Mac, así que se puede servir sin GPU. En un Mac con GPU, media precisión es la opción más rápida.
+
+El playground ahora usa por defecto el modelo de 8 bits y traduce una oración en medio segundo a poco más de un segundo. Media precisión sigue disponible con un solo ajuste.
+
+Siguientes pasos: la brecha real son los datos. No existen datos de entrenamiento en quechua del dominio clínico, así que cerrarla requiere recolectarlos, no buscar otro dataset. Un experimento barato es enviar quechua a español al modelo base, que puntuó un poco más alto en esa dirección.</aside>
+</section>

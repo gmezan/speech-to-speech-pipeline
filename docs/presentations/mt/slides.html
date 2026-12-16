@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Traducción automática quechua–español: resultados y elección del modelo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<style>
+:root {
+  --navy: #13233A;
+  --paper: #F7F5EF;
+  --paper2: #EDE9DF;
+  --card: #FFFDF8;
+  --rule: #DDD6C6;
+  --ink: #13233A;
+  --body: #4A5568;
+  --clay: #B04A22;
+  --clay-tint: #F2DCD0;
+  --teal: #276E6B;
+  --apricot: #E8A27F;
+  --mist: #C9D3DF;
+  --slate: #9FB0C7;
+  --line-dark: #2E4260;
+}
+
+body { font-family: 'Inter', Arial, sans-serif; }
+
+section {
+  padding: 128px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Inter', Arial, sans-serif;
+}
+section.alt { background: var(--paper2); }
+section.dark { background: var(--navy); color: var(--paper); }
+section.has-footer { padding: 128px 128px 160px; }
+
+.eyebrow {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--clay);
+  margin: 0 0 16px;
+}
+section.dark .eyebrow { color: var(--apricot); }
+
+.title {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  margin: 0 0 48px;
+}
+section.dark .title { color: var(--paper); }
+
+.footer {
+  position: absolute;
+  left: 128px;
+  bottom: 64px;
+  width: 1664px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 24px;
+  color: var(--body);
+}
+.footer p { font-size: 24px; margin: 0; }
+section.dark .footer, section.dark .footer p { color: var(--slate); }
+
+/* Cover */
+.cover h1 {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 96px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--paper);
+  margin: 24px 0 40px;
+}
+.cover .lede {
+  font-size: 36px;
+  line-height: 1.35;
+  color: var(--mist);
+  width: 1180px;
+  margin: 0;
+}
+.cover .spacer { flex: 1; }
+.chain { display: flex; flex-direction: row; align-items: center; gap: 20px; }
+.chain .pill {
+  font-size: 28px;
+  font-weight: 600;
+  padding: 18px 32px;
+  border-radius: 999px;
+  border: 2px solid #4B5E7A;
+  color: var(--mist);
+  margin: 0;
+}
+.chain .pill.on { background: var(--clay); border: 2px solid var(--clay); color: var(--paper); }
+.chain x-connector { width: 56px; height: 0; color: #6F83A1; border-width: 3px; }
+.cover .meta { font-size: 24px; color: var(--slate); margin: 32px 0 0; }
+
+/* Architecture */
+.stages { display: flex; flex-direction: row; align-items: stretch; gap: 16px; flex: 1; }
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 2px solid var(--rule);
+  border-radius: 16px;
+  padding: 28px;
+  box-sizing: border-box;
+}
+.stage .step {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--clay);
+  margin: 0 0 8px;
+}
+.stage h3 {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+.stage .big {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--teal);
+  margin: 0 0 8px;
+}
+.stage .unit { font-size: 24px; color: var(--body); margin: 0 0 20px; line-height: 1.3; }
+.stage ul { margin: 0; padding: 20px 0 0 28px; border-top: 2px solid var(--rule); }
+.stage li { font-size: 24px; line-height: 1.35; color: var(--body); margin: 0 0 8px; }
+.stages x-connector { width: 32px; height: 0; align-self: center; color: var(--clay); border-width: 3px; }
+
+/* Results */
+.results-grid { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; }
+.groups { display: flex; flex-direction: row; }
+.groups p {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--teal);
+  margin: 0;
+  padding: 0 0 8px;
+  box-sizing: border-box;
+}
+.groups .g0 { width: 30%; }
+.groups .g1, .groups .g2 { width: 35%; text-align: right; padding-right: 16px; }
+.scores { width: 100%; font-size: 28px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scores th { text-align: right; color: var(--body); font-weight: 600; }
+.scores th.m { text-align: left; }
+.scores td { text-align: right; padding: 16px; }
+.scores td.m { text-align: left; }
+.scores tr.pick { background: var(--clay-tint); font-weight: 600; }
+.note { font-size: 24px; line-height: 1.4; color: var(--body); margin: 32px 0 0; }
+.callouts { display: flex; flex-direction: column; gap: 24px; }
+.callout {
+  background: var(--card);
+  border: 2px solid var(--rule);
+  border-radius: 16px;
+  padding: 32px;
+}
+.callout .num {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 96px;
+  font-weight: 600;
+  line-height: 1;
+  margin: 0 0 16px;
+  color: var(--clay);
+}
+.callout .num.teal { color: var(--teal); }
+.callout .what { font-size: 28px; line-height: 1.35; color: var(--ink); margin: 0; }
+
+/* Deployment */
+.vtable { display: flex; flex-direction: column; }
+.vrow {
+  display: grid;
+  grid-template-columns: 400px 560px 240px 240px 1fr;
+  align-items: center;
+  padding: 22px 0;
+  border-top: 2px solid var(--line-dark);
+}
+.vrow.head { border-top: none; padding: 0 0 12px; }
+.vrow.head p { font-size: 24px; font-weight: 600; color: var(--slate); margin: 0; }
+.vrow .name { font-size: 28px; font-weight: 600; color: var(--paper); margin: 0; }
+.vrow .sub { font-size: 24px; color: var(--slate); margin: 4px 0 0; }
+.vrow .val { font-size: 28px; color: var(--paper); margin: 0; font-variant-numeric: tabular-nums; }
+.sizebar { display: flex; flex-direction: row; align-items: center; gap: 20px; }
+.sizebar .bar { height: 28px; border-radius: 6px; background: #4B6283; }
+.sizebar .bar.on { background: var(--apricot); }
+.sizebar .val { white-space: nowrap; }
+.vrow.pick .name { color: var(--apricot); }
+.takeaways { display: flex; flex-direction: row; gap: 24px; margin: 48px 0 0; }
+.take {
+  flex: 1;
+  border-radius: 16px;
+  padding: 28px 32px;
+  background: #1C3150;
+  border: 2px solid var(--line-dark);
+}
+.take h3 {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--apricot);
+  margin: 0 0 12px;
+}
+.take p { font-size: 28px; line-height: 1.35; color: var(--paper); margin: 0; }
+
+
+html, body { margin: 0; background: #0B1422; }
+.deck { display: flex; flex-direction: column; align-items: center; gap: 48px; padding: 48px 0; }
+section { position: relative; width: 1920px; height: 1080px; overflow: hidden; flex: none;
+          box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+section aside { display: none; }
+.arrow { font-size: 40px; line-height: 1; align-self: center; color: inherit; }
+.stages .arrow { color: var(--clay); }
+.chain .arrow { color: #6F83A1; }
+
+</style>
+</head>
+<body>
+<div class="deck">
+<section id="cover" class="dark cover" lang="es" data-transition="fade">
+<p class="eyebrow">Pipeline speech-to-speech · Módulo de traducción</p>
+<h1>Traducción automática<br>español ↔ quechua</h1>
+<p class="lede">Un solo modelo NLLB-200 con fine-tuning que traduce en ambas direcciones: cómo se construye, cómo rinde y cómo se despliega.</p>
+<div class="spacer"></div>
+<div class="chain">
+<p class="pill">Speech-to-text (español)</p>
+<span class="arrow" aria-hidden="true">→</span>
+<p class="pill on">Traducción · este deck</p>
+<span class="arrow" aria-hidden="true">→</span>
+<p class="pill">Text-to-speech (quechua)</p>
+</div>
+<p class="meta">LosQuechuas · diciembre 2026</p>
+<aside>Este deck cubre solo la etapa de traducción del pipeline speech-to-speech. Speech-to-text y text-to-speech se presentarán por separado. El módulo de traducción es un único modelo que traduce tanto de español a quechua como de quechua a español.</aside>
+</section>
+<section id="architecture" class="has-footer" lang="es">
+<p class="eyebrow">Arquitectura</p>
+<h2 class="title">Cuatro etapas, un modelo para ambas direcciones</h2>
+<div class="stages">
+<div class="stage">
+<p class="step">01</p>
+<h3>Datos</h3>
+<p class="big">182&#160;275</p>
+<p class="unit">pares de oraciones paralelas</p>
+<ul>
+<li>Texto religioso JW300 (~75%)</li>
+<li>Texto general de Cusco (~25%)</li>
+<li>Limpieza, deduplicación y test split fijo</li>
+</ul>
+</div>
+<span class="arrow" aria-hidden="true">→</span>
+<div class="stage">
+<p class="step">02</p>
+<h3>Modelo</h3>
+<p class="big">9.4M</p>
+<p class="unit">parámetros entrenados con LoRA: 0.68% de NLLB-200 1.3B</p>
+<ul>
+<li>LoRA r=32 en q_proj y v_proj, merged</li>
+<li>Quechua = quy_Latn (código NLLB más cercano)</li>
+<li>3 épocas, una GPU T4 en Kaggle</li>
+</ul>
+</div>
+<span class="arrow" aria-hidden="true">→</span>
+<div class="stage">
+<p class="step">03</p>
+<h3>Evaluación</h3>
+<p class="big">284</p>
+<p class="unit">pares clínicos (golden set)</p>
+<ul>
+<li>Nunca usado en entrenamiento</li>
+<li>2 hablantes, audio real por par</li>
+<li>BLEU + chrF++ en cada dirección</li>
+</ul>
+</div>
+<span class="arrow" aria-hidden="true">→</span>
+<div class="stage">
+<p class="step">04</p>
+<h3>Despliegue</h3>
+<p class="big">1.38 GB</p>
+<p class="unit">modelo int8, desde 5.48 GB</p>
+<ul>
+<li>CTranslate2, corre en CPU</li>
+<li>Playground en Gradio</li>
+<li>En cadena: speech-to-text → MT → text-to-speech</li>
+</ul>
+</div>
+</div>
+<div class="footer"><p>Modelo: gmezan/nllb-1.3b-quechua-spanish</p><p>Golden set: LosQuechuas/quechua-spanish-parallel-golden</p></div>
+<aside>Datos: unos 182 mil pares de oraciones español–quechua. Tres cuartas partes son texto religioso de JW300 y un cuarto es texto de dominio general de Cusco, añadido para diversificar el registro. Las filas se limpian y deduplican, y el test split se fija con un hash del contenido, así que no cambia aunque el corpus crezca.
+
+Modelo: NLLB-200 distilled de 1.3B parámetros, ajustado con LoRA (rango 32 sobre las proyecciones q y v de la atención). Solo se entrenan 9.4 millones de parámetros, el 0.68% del modelo, y luego se fusionan (merge) en los pesos. Un solo modelo cubre ambas direcciones. NLLB no tiene código para el quechua cusqueño, así que se usa quy_Latn, la variedad preentrenada más cercana. Cada época es una sesión de Kaggle en una sola GPU T4 y se publica como su propio tag.
+
+Evaluación: un golden set clínico curado a mano, de 284 pares grabados por dos hablantes. Nunca se usa para entrenar, así que mide la generalización fuera de dominio.
+
+Despliegue: el checkpoint elegido se comprime a 8 bits con CTranslate2 y se sirve en el playground de Gradio, entre el speech-to-text en español y el text-to-speech en quechua.</aside>
+</section>
+<section id="results" class="alt has-footer" lang="es">
+<p class="eyebrow">Resultados · golden set clínico</p>
+<h2 class="title">Elegimos la época 2: mejor en español → quechua</h2>
+<div class="results-grid">
+<div>
+<div class="groups"><p class="g0"></p><p class="g1">Español → Quechua</p><p class="g2">Quechua → Español</p></div>
+<table class="scores">
+<tr><th class="m" style="width:32%">Modelo</th><th style="width:17%">BLEU</th><th style="width:17%">chrF++</th><th style="width:17%">BLEU</th><th style="width:17%">chrF++</th></tr>
+<tr><td class="m">Base 1.3B</td><td>2.70</td><td>28.94</td><td><b>15.79</b></td><td><b>35.24</b></td></tr>
+<tr><td class="m">Época 1</td><td>3.66</td><td>31.06</td><td>14.95</td><td>34.35</td></tr>
+<tr class="pick"><td class="m">Época 2 (elegida)</td><td><b>4.42</b></td><td><b>31.80</b></td><td>15.57</td><td>34.26</td></tr>
+<tr><td class="m">Época 3</td><td>4.33</td><td>31.77</td><td>15.57</td><td>34.22</td></tr>
+</table>
+<p class="note">Negrita = mejor de su columna. La época 3 iguala a la época 2, así que el entrenamiento se detuvo ahí. chrF++ es la métrica principal: da crédito parcial a las palabras largas con sufijos del quechua, que BLEU, a nivel de palabra, no ve.</p>
+</div>
+<div class="callouts">
+<div class="callout">
+<p class="num">+2.9</p>
+<p class="what">puntos de chrF++ sobre el modelo base, español → quechua</p>
+</div>
+<div class="callout">
+<p class="num teal">−1.0</p>
+<p class="what">puntos de chrF++ en quechua → español: el modelo base sigue ligeramente por delante</p>
+</div>
+</div>
+</div>
+<div class="footer"><p>284 pares, todos los splits · BLEU y chrF++ con sacrebleu</p><p>Kaggle T4 · 15 dic 2026</p></div>
+<aside>Los cuatro candidatos se evaluaron sobre el mismo golden set clínico de 284 pares, juntando sus splits, en ambas direcciones.
+
+Español a quechua es donde el fine-tuning rinde: la época 2 gana 1.7 de BLEU y 2.9 de chrF++ sobre el modelo base de 1.3B sin ajustar. Tomamos chrF++ como métrica principal porque el quechua es aglutinante y BLEU, al comparar palabras completas, no da crédito a palabras parcialmente correctas. Con BLEU alrededor de 4, las diferencias pequeñas son mayormente ruido.
+
+Quechua a español: el modelo base ya escribe bien en español, y el fine-tuning cuesta alrededor de un punto de chrF++. Con 284 oraciones, diferencias menores a un punto pueden ser ruido.
+
+La época 3 iguala a la época 2 en español a quechua y baja levemente en quechua a español: el entrenamiento se estancó y nos quedamos con la época 2. Una opción a futuro es enviar quechua a español al modelo base.</aside>
+</section>
+<section id="deployment" class="dark has-footer" lang="es">
+<p class="eyebrow">Despliegue</p>
+<h2 class="title">4× más liviano, misma calidad: int8 en CPU</h2>
+<div class="vtable">
+<div class="vrow head"><p>Variante de la época 2</p><p>Tamaño</p><p>chrF++ ES → QU</p><p>chrF++ QU → ES</p><p>Velocidad</p></div>
+<div class="vrow">
+<div><p class="name">Original</p><p class="sub">float32, transformers</p></div>
+<div class="sizebar"><div class="bar" style="width:380px"></div><p class="val">5.48 GB</p></div>
+<p class="val">31.80</p>
+<p class="val">34.26</p>
+<div><p class="val">7.5 frases/s</p><p class="sub">GPU Mac</p></div>
+</div>
+<div class="vrow">
+<div><p class="name">Media precisión</p><p class="sub">float16, transformers</p></div>
+<div class="sizebar"><div class="bar" style="width:190px"></div><p class="val">2.74 GB</p></div>
+<p class="val">31.79</p>
+<p class="val">34.10</p>
+<div><p class="val">11.4 frases/s</p><p class="sub">GPU Mac</p></div>
+</div>
+<div class="vrow pick">
+<div><p class="name">8 bits (por defecto)</p><p class="sub">int8, CTranslate2</p></div>
+<div class="sizebar"><div class="bar on" style="width:96px"></div><p class="val">1.38 GB</p></div>
+<p class="val">31.53</p>
+<p class="val">34.68</p>
+<div><p class="val">6.8 frases/s</p><p class="sub">Solo CPU</p></div>
+</div>
+</div>
+<div class="takeaways">
+<div class="take"><h3>Playground hoy</h3><p>Modelo de 8 bits en CPU, entre 0.5 y 1.2 s por oración</p></div>
+<div class="take"><h3>Siguiente</h3><p>Datos de entrenamiento del dominio clínico; probar el modelo base para quechua → español</p></div>
+</div>
+<div class="footer"><p>Cada variante es un tag propio en gmezan/nllb-1.3b-quechua-spanish</p><p>Velocidad: 64 oraciones, Mac serie M</p></div>
+<aside>Comprimimos el checkpoint elegido de la época 2 de dos formas y volvimos a evaluar ambas en el golden set. Media precisión reduce el tamaño a la mitad, y 8 bits con CTranslate2 lo reduce a un cuarto. Todos los scores quedan a menos de 0.4 del original, lo que es ruido con 284 oraciones: no hay pérdida de calidad medible.
+
+La velocidad se midió con las mismas 64 oraciones, cada variante en su propio proceso. El modelo de 8 bits, solo en CPU, es casi tan rápido como el original en la GPU del Mac, así que se puede servir sin GPU. En un Mac con GPU, media precisión es la opción más rápida.
+
+El playground ahora usa por defecto el modelo de 8 bits y traduce una oración en medio segundo a poco más de un segundo. Media precisión sigue disponible con un solo ajuste.
+
+Siguientes pasos: la brecha real son los datos. No existen datos de entrenamiento en quechua del dominio clínico, así que cerrarla requiere recolectarlos, no buscar otro dataset. Un experimento barato es enviar quechua a español al modelo base, que puntuó un poco más alto en esa dirección.</aside>
+</section>
+</div>
+<script>
+  // Fit the 1920px-wide slides to the window width.
+  function fit() { document.querySelector('.deck').style.zoom = Math.min(1, (window.innerWidth - 32) / 1920); }
+  window.addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

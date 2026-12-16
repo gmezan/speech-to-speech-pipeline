@@ -1,0 +1,61 @@
+<section id="architecture" class="has-footer" lang="es">
+<p class="eyebrow">Arquitectura</p>
+<h2 class="title">Cuatro etapas, un modelo para ambas direcciones</h2>
+<div class="stages">
+<div class="stage">
+<p class="step">01</p>
+<h3>Datos</h3>
+<p class="big">182&#160;275</p>
+<p class="unit">pares de oraciones paralelas</p>
+<ul>
+<li>Texto religioso JW300 (~75%)</li>
+<li>Texto general de Cusco (~25%)</li>
+<li>Limpieza, deduplicación y test split fijo</li>
+</ul>
+</div>
+<x-connector from="tl"></x-connector>
+<div class="stage">
+<p class="step">02</p>
+<h3>Modelo</h3>
+<p class="big">9.4M</p>
+<p class="unit">parámetros entrenados con LoRA: 0.68% de NLLB-200 1.3B</p>
+<ul>
+<li>LoRA r=32 en q_proj y v_proj, merged</li>
+<li>Quechua = quy_Latn (código NLLB más cercano)</li>
+<li>3 épocas, una GPU T4 en Kaggle</li>
+</ul>
+</div>
+<x-connector from="tl"></x-connector>
+<div class="stage">
+<p class="step">03</p>
+<h3>Evaluación</h3>
+<p class="big">284</p>
+<p class="unit">pares clínicos (golden set)</p>
+<ul>
+<li>Nunca usado en entrenamiento</li>
+<li>2 hablantes, audio real por par</li>
+<li>BLEU + chrF++ en cada dirección</li>
+</ul>
+</div>
+<x-connector from="tl"></x-connector>
+<div class="stage">
+<p class="step">04</p>
+<h3>Despliegue</h3>
+<p class="big">1.38 GB</p>
+<p class="unit">modelo int8, desde 5.48 GB</p>
+<ul>
+<li>CTranslate2, corre en CPU</li>
+<li>Playground en Gradio</li>
+<li>En cadena: speech-to-text → MT → text-to-speech</li>
+</ul>
+</div>
+</div>
+<div class="footer"><p>Modelo: gmezan/nllb-1.3b-quechua-spanish</p><p>Golden set: LosQuechuas/quechua-spanish-parallel-golden</p></div>
+<aside>Datos: unos 182 mil pares de oraciones español–quechua. Tres cuartas partes son texto religioso de JW300 y un cuarto es texto de dominio general de Cusco, añadido para diversificar el registro. Las filas se limpian y deduplican, y el test split se fija con un hash del contenido, así que no cambia aunque el corpus crezca.
+
+Modelo: NLLB-200 distilled de 1.3B parámetros, ajustado con LoRA (rango 32 sobre las proyecciones q y v de la atención). Solo se entrenan 9.4 millones de parámetros, el 0.68% del modelo, y luego se fusionan (merge) en los pesos. Un solo modelo cubre ambas direcciones. NLLB no tiene código para el quechua cusqueño, así que se usa quy_Latn, la variedad preentrenada más cercana. Cada época es una sesión de Kaggle en una sola GPU T4 y se publica como su propio tag.
+
+Evaluación: un golden set clínico curado a mano, de 284 pares grabados por dos hablantes. Nunca se usa para entrenar, así que mide la generalización fuera de dominio.
+
+Despliegue: el checkpoint elegido se comprime a 8 bits con CTranslate2 y se sirve en el playground de Gradio, entre el speech-to-text en español y el text-to-speech en quechua.</aside>
+</section>

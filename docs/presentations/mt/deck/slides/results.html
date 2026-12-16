@@ -1,0 +1,35 @@
+<section id="results" class="alt has-footer" lang="es">
+<p class="eyebrow">Resultados · golden set clínico</p>
+<h2 class="title">Elegimos la época 2: mejor en español → quechua</h2>
+<div class="results-grid">
+<div>
+<div class="groups"><p class="g0"></p><p class="g1">Español → Quechua</p><p class="g2">Quechua → Español</p></div>
+<table class="scores">
+<tr><th class="m" style="width:32%">Modelo</th><th style="width:17%">BLEU</th><th style="width:17%">chrF++</th><th style="width:17%">BLEU</th><th style="width:17%">chrF++</th></tr>
+<tr><td class="m">Base 1.3B</td><td>2.70</td><td>28.94</td><td><b>15.79</b></td><td><b>35.24</b></td></tr>
+<tr><td class="m">Época 1</td><td>3.66</td><td>31.06</td><td>14.95</td><td>34.35</td></tr>
+<tr class="pick"><td class="m">Época 2 (elegida)</td><td><b>4.42</b></td><td><b>31.80</b></td><td>15.57</td><td>34.26</td></tr>
+<tr><td class="m">Época 3</td><td>4.33</td><td>31.77</td><td>15.57</td><td>34.22</td></tr>
+</table>
+<p class="note">Negrita = mejor de su columna. La época 3 iguala a la época 2, así que el entrenamiento se detuvo ahí. chrF++ es la métrica principal: da crédito parcial a las palabras largas con sufijos del quechua, que BLEU, a nivel de palabra, no ve.</p>
+</div>
+<div class="callouts">
+<div class="callout">
+<p class="num">+2.9</p>
+<p class="what">puntos de chrF++ sobre el modelo base, español → quechua</p>
+</div>
+<div class="callout">
+<p class="num teal">−1.0</p>
+<p class="what">puntos de chrF++ en quechua → español: el modelo base sigue ligeramente por delante</p>
+</div>
+</div>
+</div>
+<div class="footer"><p>284 pares, todos los splits · BLEU y chrF++ con sacrebleu</p><p>Kaggle T4 · 15 dic 2026</p></div>
+<aside>Los cuatro candidatos se evaluaron sobre el mismo golden set clínico de 284 pares, juntando sus splits, en ambas direcciones.
+
+Español a quechua es donde el fine-tuning rinde: la época 2 gana 1.7 de BLEU y 2.9 de chrF++ sobre el modelo base de 1.3B sin ajustar. Tomamos chrF++ como métrica principal porque el quechua es aglutinante y BLEU, al comparar palabras completas, no da crédito a palabras parcialmente correctas. Con BLEU alrededor de 4, las diferencias pequeñas son mayormente ruido.
+
+Quechua a español: el modelo base ya escribe bien en español, y el fine-tuning cuesta alrededor de un punto de chrF++. Con 284 oraciones, diferencias menores a un punto pueden ser ruido.
+
+La época 3 iguala a la época 2 en español a quechua y baja levemente en quechua a español: el entrenamiento se estancó y nos quedamos con la época 2. Una opción a futuro es enviar quechua a español al modelo base.</aside>
+</section>
