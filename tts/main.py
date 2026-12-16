@@ -97,7 +97,8 @@ def parse_args():
 
 
 def ensure_monotonic_align_built():
-    if glob.glob(os.path.join(MONOTONIC_ALIGN_DIR, "*.so")):
+    suffixes = ("*.so", "*.pyd")
+    if any(glob.glob(os.path.join(MONOTONIC_ALIGN_DIR, "monotonic_align", suffix)) for suffix in suffixes):
         return
     print("Building the monotonic_align Cython extension (one-time)...")
     os.makedirs(os.path.join(MONOTONIC_ALIGN_DIR, "monotonic_align"), exist_ok=True)

@@ -8,6 +8,13 @@ reads its input from, and writes its output to, Hub repos namespaced under
 `$HF_USERNAME` (default `gmezan`), so no stage needs a local copy of
 another's output.
 
+## Experimentos de voz en quechua Collao
+
+Consulta el [registro experimental](./docs/experimentos-collao.md) para ver los
+datos, las métricas de STT y TTS, la auditoría de embeddings y las pruebas
+pendientes. La [guía de la workstation](./infra/collao-suite-workstation.md)
+describe cómo reproducir la batería con GPU y recuperar sus informes.
+
 ## Pipeline
 
 ```

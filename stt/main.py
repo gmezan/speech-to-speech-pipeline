@@ -1,10 +1,11 @@
 import argparse
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Dict, List, Union
 
 import torch
-from datasets import load_dataset
+from datasets import load_dataset, load_from_disk
 from dotenv import load_dotenv
 from peft import LoraConfig, get_peft_model
 from transformers import (
@@ -39,7 +40,7 @@ def parse_args():
     parser.add_argument(
         "--dataset",
         default=DEFAULT_DATASET,
-        help="HF dataset repo id produced by preprocessing/main.py (input_features/labels columns)",
+        help="HF dataset repo ID or local DatasetDict saved by preprocessing/main.py",
     )
     parser.add_argument("--train-split", default=DEFAULT_TRAIN_SPLIT)
     parser.add_argument("--validation-split", default=DEFAULT_VALIDATION_SPLIT)
@@ -123,8 +124,13 @@ def main():
     print(f"Device: {device}")
 
     print(f"1. Loading training-ready dataset ({args.dataset})...")
-    train_dataset = load_dataset(args.dataset, split=args.train_split)
-    eval_dataset = load_dataset(args.dataset, split=args.validation_split)
+    if (Path(args.dataset) / "dataset_dict.json").is_file():
+        prepared = load_from_disk(args.dataset)
+        train_dataset = prepared[args.train_split]
+        eval_dataset = prepared[args.validation_split]
+    else:
+        train_dataset = load_dataset(args.dataset, split=args.train_split)
+        eval_dataset = load_dataset(args.dataset, split=args.validation_split)
     print(f"   {len(train_dataset)} train rows, {len(eval_dataset)} validation rows")
 
     print(f"2. Loading Whisper processor and base model ({args.model})...")

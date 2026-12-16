@@ -23,6 +23,26 @@ TOP_LEVEL_KEYS = []
 IGNORE_KEYS = []
 
 
+def load_discriminator_weights(discriminator, checkpoint_path):
+    for disc in discriminator.discriminators:
+        disc.apply_weight_norm()
+
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    state_dict = {}
+    for key, value in checkpoint["model"].items():
+        for original, converted in MAPPING.items():
+            key = key.replace(original, converted)
+        state_dict[key] = value
+    expected = set(discriminator.state_dict())
+    extra_keys = {key for key in set(state_dict) - expected if not key.endswith(".attn.bias")}
+    missing_keys = {key for key in expected - set(state_dict) if not key.endswith(".attn.bias")}
+    if extra_keys or missing_keys:
+        raise ValueError(f"Discriminator keys do not match: extra={extra_keys}, missing={missing_keys}")
+    discriminator.load_state_dict(state_dict, strict=False)
+    for disc in discriminator.discriminators:
+        disc.remove_weight_norm()
+
+
 @torch.no_grad()
 def convert_checkpoint(
     language_code,
@@ -43,35 +63,8 @@ def convert_checkpoint(
 
     discriminator = VitsDiscriminator(config)
 
-    for disc in discriminator.discriminators:
-        disc.apply_weight_norm()
-
-    checkpoint = torch.load(checkpoint_path, map_location=torch.device("cpu"))
-
-    # load weights
-
-    state_dict = checkpoint["model"]
-
-    for k, v in list(state_dict.items()):
-        for old_layer_name in MAPPING:
-            new_k = k.replace(old_layer_name, MAPPING[old_layer_name])
-
-        state_dict[new_k] = state_dict.pop(k)
-
-    extra_keys = set(state_dict.keys()) - set(discriminator.state_dict().keys())
-    extra_keys = {k for k in extra_keys if not k.endswith(".attn.bias")}
-    missing_keys = set(discriminator.state_dict().keys()) - set(state_dict.keys())
-    missing_keys = {k for k in missing_keys if not k.endswith(".attn.bias")}
-    if len(extra_keys) != 0:
-        raise ValueError(f"extra keys found: {extra_keys}")
-    if len(missing_keys) != 0:
-        raise ValueError(f"missing keys: {missing_keys}")
-    discriminator.load_state_dict(state_dict, strict=False)
-    n_params = discriminator.num_parameters(exclude_embeddings=True)
-    logger.info(f"model loaded: {round(n_params/1e6,1)}M params")
-
-    for disc in discriminator.discriminators:
-        disc.remove_weight_norm()
+    if checkpoint_path is not None:
+        load_discriminator_weights(discriminator, checkpoint_path)
 
     model = VitsModelForPreTraining(config)
 
@@ -120,7 +113,15 @@ if __name__ == "__main__":
         "--push_to_hub", default=None, type=str, help="Where to upload the converted model on the 🤗 hub."
     )
     
+    parser.add_argument("--initialize_discriminator", action="store_true",
+                        help="Initialize the discriminator with seed 42 for a supplied generator.")
     args = parser.parse_args()
+    if args.initialize_discriminator:
+        if args.language_code or not args.generator_checkpoint_path or args.checkpoint_path:
+            parser.error("--initialize_discriminator requires --generator_checkpoint_path and no discriminator checkpoint")
+        torch.manual_seed(42)
+    elif not args.language_code and not (args.generator_checkpoint_path and args.checkpoint_path):
+        parser.error("Provide --language_code or the generator and discriminator checkpoints")
     convert_checkpoint(
         args.language_code,
         args.pytorch_dump_folder_path,

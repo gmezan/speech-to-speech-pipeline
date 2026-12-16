@@ -239,3 +239,14 @@ evaluation/mt_results.jsonl
 evaluation/golden_results.jsonl
 evaluation/golden_summary.md
 tmp
+
+# Local Collao reports. Aggregate results live in docs/experimentos-collao.md.
+/collao-auditoria.tar.gz
+/collao-metricas.tar.gz
+/stt-collao-final.tar.gz
+/comparison.csv
+/metrics.json
+/metrics-10ep.json
+/metrics-golden-transfer.json
+/metricsep7.json
+/paired_cer.json
